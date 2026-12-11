@@ -2,99 +2,45 @@ package com.gtofast;
 
 import com.gtofast.config.GTOFastConfig;
 import com.mojang.logging.LogUtils;
-import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.packs.resources.PreparableReloadListener;
-import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.AddReloadListenerEvent;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.event.server.ServerStartingEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.server.ServerLifecycleHooks;
 import org.slf4j.Logger;
 
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.Executor;
+import java.util.Locale;
+import java.util.Set;
 
-/**
- * GTO Fast -- configurable recipe speed multiplier for GTOCore.
- * Config: config/gtofast.json
- *
- * Two modes:
- *   factor <= 0: 1-tick mode (JVMTI bytecode patch + native watchdog)
- *   factor > 0:  scale mode (OverclockCorrector TickEvent)
- */
 @Mod(GTOFast.MOD_ID)
 public class GTOFast {
-
     public static final String MOD_ID = "gtofast";
     public static final Logger LOGGER = LogUtils.getLogger();
+    private static final Set<String> GENERATOR_TYPES = Set.of(
+        "combustion_generator", "gas_turbine", "steam_turbine", "plasma_generator",
+        "thermal_generator", "semi_fluid_generator", "supercritical_steam_turbine",
+        "rocket_engine", "large_boiler", "steam_boiler", "naquadah_reactor",
+        "hyper_reactor", "advanced_hyper_reactor", "large_naquadah_reactor",
+        "mana_garden", "annihilate_generator", "fuel_cell_energy_absorption",
+        "fuel_cell_energy_transfer", "fuel_cell_energy_release", "space_elevator"
+    );
 
     public GTOFast() {
         GTOFastConfig.load();
+        GTOCutCornersBlocker.disablePatching();
         MinecraftForge.EVENT_BUS.register(this);
+    }
 
-        double factor = GTOFastConfig.getDurationFactor();
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public void onServerStarting(ServerStartingEvent event) {
+        GTOCutCornersBlocker.disablePatching();
+    }
 
-        // factor==0: JVMTI + native watchdog (1-tick mode)
-        if (factor <= 0.0) {
-            LOGGER.info("[GTOFast] Factor=0 (1-tick mode), initializing JVMTI agent...");
-            NativeAgent.init();
+    public static boolean isGeneratorRecipeType(String name) {
+        String normalized = name.toLowerCase(Locale.ROOT);
+        for (String generator : GENERATOR_TYPES) {
+            if (normalized.contains(generator)) return true;
         }
-    }
-
-    @SubscribeEvent
-    public void onServerStarted(ServerStartedEvent event) {
-        double factor = GTOFastConfig.getDurationFactor();
-        LOGGER.info("[GTOFast] Server started, factor={}", factor);
-
-        // factor==0: JVMTI handles overclocking (electric furnace fix)
-        // factor>0:  OverclockCorrector TickEvent
-        // Both:     Patcher handles recipe data via reflection
-        if (factor > 0.0) {
-            OverclockCorrector.reset();
-        }
-        Patcher.originalDurations.clear();
-        Patcher.patchGTRecipes(event.getServer());
-        Patcher.patchVanillaRecipes(event.getServer());
-    }
-
-    @SubscribeEvent
-    public void onServerTick(TickEvent.ServerTickEvent event) {
-        // OverclockCorrector only for factor>0 (scale mode)
-        if (event.phase == TickEvent.Phase.END && GTOFastConfig.getDurationFactor() > 0.0) {
-            OverclockCorrector.onTick(ServerLifecycleHooks.getCurrentServer());
-        }
-    }
-
-    @SubscribeEvent
-    public void onServerStopped(ServerStoppedEvent event) {
-        OverclockCorrector.reset();
-    }
-
-    @SubscribeEvent
-    public void onAddReloadListener(AddReloadListenerEvent event) {
-        event.addListener(new PreparableReloadListener() {
-            @Override
-            public CompletableFuture<Void> reload(PreparationBarrier barrier, ResourceManager rm,
-                                                   ProfilerFiller prepProfiler, ProfilerFiller applyProfiler,
-                                                   Executor prepExec, Executor applyExec) {
-                return CompletableFuture.supplyAsync(() -> null, prepExec)
-                    .thenCompose(barrier::wait)
-                    .thenAcceptAsync(v -> {
-                        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
-                        if (server == null) return;
-
-                        double factor = GTOFastConfig.getDurationFactor();
-                        if (factor > 0.0) OverclockCorrector.reset();
-                        Patcher.originalDurations.clear();
-                        Patcher.patchGTRecipes(server);
-                        Patcher.patchVanillaRecipes(server);
-                    }, applyExec);
-            }
-        });
+        return false;
     }
 }

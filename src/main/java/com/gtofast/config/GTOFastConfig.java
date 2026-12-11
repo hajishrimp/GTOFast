@@ -19,7 +19,7 @@ public class GTOFastConfig {
     /**
      * Recipe duration factor.
      * <ul>
-     *   <li>0.0  = 1-tick mode (all recipes take 1 tick)</li>
+     *   <li>0.0  = 1 tick for eligible recipes</li>
      *   <li>0.05 = 5% duration = 20x speedup</li>
      *   <li>1.0  = unchanged (original speed)</li>
      *   <li>2.0  = 2x slower</li>
@@ -48,4 +48,11 @@ public class GTOFastConfig {
     public static void reload() { load(); }
 
     public static double getDurationFactor() { return INSTANCE.durationFactor; }
+
+    public static int scaleDuration(int duration) {
+        double factor = getDurationFactor();
+        if (!Double.isFinite(factor)) factor = 1.0;
+        if (factor <= 0.0) return 1;
+        return Math.max(1, (int) (duration * factor));
+    }
 }

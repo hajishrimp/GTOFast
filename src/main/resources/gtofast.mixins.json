@@ -2,9 +2,10 @@
   "required": true,
   "package": "com.gtofast.mixin",
   "compatibilityLevel": "JAVA_17",
-  "refmap": "gtofast.refmap.json",
   "mixins": [
-    "RecipeLogicMixin"
+    "RecipeLogicMixin",
+    "FurnaceCookingMixin",
+    "CampfireCookingMixin"
   ],
   "client": [],
   "server": []

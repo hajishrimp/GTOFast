@@ -1,4 +1,5 @@
 build/
+bin/
 .gradle/
 *.iml
 .idea/
@@ -10,5 +11,11 @@ hs_err_*.log
 *.obj
 *.lib
 *.exp
-libs/*.jar
+libs/
+# Local legacy sources retained from previous work
+src/main/java/com/gtofast/Patcher.java
+src/main/java/com/gtofast/OverclockCorrector.java
+src/main/java/com/gtofast/Utils.java
+src/main/java/com/gtofast/mixin/GTOCEasyBoxModifierMixin.java
+src/main/java/com/gtofast/mixin/NotHardBoxMachineMixin.java
 *.tmp
