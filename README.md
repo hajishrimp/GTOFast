@@ -1,6 +1,6 @@
 # GTO Fast
 
-GTO Fast 是面向 Minecraft 1.20.1 Forge 和 GTOCore 0.5.6-beta 的配方处理速度模组。
+GTO Fast 2.0 是面向 Minecraft 1.20.1 Forge 和 GTOCore 0.5.6-beta 的配方处理速度模组。
 
 ## 功能
 

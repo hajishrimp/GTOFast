@@ -1,5 +1,7 @@
 # GTOFast Development Notes
 
+The current mod version is 2.0, targeting Minecraft 1.20.1 and GTOCore 0.5.6-beta.
+
 ## Recipe timing
 
 GTCEu 26.7.3 `RecipeLogic.setupRecipe` assigns the modified recipe duration after machine modifiers and successful input handling. `RecipeLogicMixin` scales the active logic duration on successful return. It leaves shared recipe definitions and recipe objects unchanged, allowing GTOHJS to register, derive, and validate recipe durations independently. Machines exposing the enabled GTOLib `IOverclockConfigMachine` interface retain their own duration. GTOHJS-registered machines are also excluded because some machine modifiers explicitly set their own durations. Recognized generator types and energy-producing recipes are excluded. GTOHJS recipes are still eligible on other machines.
